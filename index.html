@@ -113,6 +113,7 @@ h1 .l2{background:linear-gradient(120deg,var(--gold),#f6e3bd 50%,var(--gold2));-
 .stage-hint .dot{width:6px;height:6px;border-radius:50%;background:var(--gold);animation:pulse 1.6s infinite}
 @keyframes pulse{0%,100%{opacity:.3}50%{opacity:1}}
 @media(max-width:760px){.hero{min-height:max(100svh,760px)}.hero-top{padding-bottom:22px}.stage-wrap{min-height:400px;overflow:hidden}.st-item{width:min(300px,50vw)}.stage-ui{padding-top:22px}}
+.oldp{color:var(--muted);text-decoration:line-through;font-weight:400;margin-inline-end:7px}.off{background:#c0392b;color:#fff;border-radius:99px;padding:1px 8px;font-size:11px;font-weight:800;margin-inline-start:8px;display:inline-block;vertical-align:middle}.nowp{font-weight:800}.ad-pe{display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end;margin:10px 0 2px}.ad-pe label{display:block;font-size:11px;color:var(--muted);margin-bottom:3px}.ad-pe .ad-in{width:120px}.ad-pe .ad-pst{font-size:12px;color:var(--muted);align-self:center}.ad-pe .ad-pst.ok{color:#5fbf7f}.ad-pe .ad-pst.bad{color:#e57373}
 .stage-cta{pointer-events:auto;display:inline-flex;gap:12px;margin-top:14px;flex-wrap:wrap;justify-content:center}
 .btn-gold{background:var(--gold);color:var(--ongold);font-weight:800;border-radius:99px;padding:13px 30px;font-size:15px;transition:.3s;display:inline-block}
 .btn-gold:hover{transform:translateY(-2px);box-shadow:0 16px 34px -12px rgba(221,184,127,.45)}
@@ -748,7 +749,7 @@ stageLoop();
 
 function cardInner(p,quick){
   return `<div class="ph"><img src="${p.img}" alt="${nm(p)}" loading="lazy">${quick?`<div class="quick">${T[lang].quick}</div>`:''}</div>
-  <div class="rn">${nm(p)}</div><div class="rp">${egp(p.dp)}</div>`;
+  <div class="rn">${nm(p)}</div><div class="rp">${priceHTML(p)}</div>`;
 }
 
 /* ============ rail ============ */
@@ -809,7 +810,7 @@ function openModal(p){
   th.style.display=shots.length>1?'flex':'none';
   document.getElementById('mCat').textContent=ct(p);
   document.getElementById('mName').textContent=nm(p);
-  document.getElementById('mPrice').textContent=egp(p.dp);
+  document.getElementById('mPrice').innerHTML=priceHTML(p);
   document.getElementById('mDesc').textContent=ds(p);
   const sr=document.getElementById('mSizes');sr.innerHTML='';
   sizes.forEach((s,i)=>{const b=document.createElement('button');b.className='size'+(i===1?' on':'');b.textContent=s;
@@ -837,6 +838,8 @@ const drawer=document.getElementById('drawer'),drawerBg=document.getElementById(
       drBody=document.getElementById('drBody'),drFoot=document.getElementById('drFoot'),drTitle=document.getElementById('drTitle');
 let cartView='cart';
 const egp=n=>n.toLocaleString('en-EG')+' '+(lang==='ar'?T.ar.egp:T.en.egp);
+const isSale=p=>p.old&&p.old>p.dp;
+const priceHTML=p=>isSale(p)?`<s class="oldp">${egp(p.old)}</s><span class="nowp">${egp(p.dp)}</span><span class="off" dir="ltr">-${Math.round((1-p.dp/p.old)*100)}%</span>`:egp(p.dp);
 function cartCount(){return cart.reduce((a,c)=>a+c.qty,0)}
 function cartTotal(){return cart.reduce((a,c)=>a+c.qty*(P.find(p=>p.id===c.id)||{dp:0}).dp,0)}
 function saveCart(){localStorage.setItem('retroCart',JSON.stringify(cart));updateBadge()}
@@ -998,7 +1001,7 @@ stage.addEventListener('pointerup',e=>{
 document.getElementById('detBtn').addEventListener('click',()=>{const p=SP[Math.round(pos)];if(p)openModal(p)});
 
 /* ---- load products ---- */
-const mapRow=r=>({carousel:r.in_carousel!==false,id:r.id,ar:r.name_ar,en:r.name_en,dp:r.price,catAr:r.cat_ar||'',catEn:r.cat_en||'',
+const mapRow=r=>({carousel:r.in_carousel!==false,id:r.id,ar:r.name_ar,en:r.name_en,dp:r.price,old:r.old_price||0,catAr:r.cat_ar||'',catEn:r.cat_en||'',
   img:U(r.front_url),cut:U(r.front_url),det:r.det_url,alts:r.det_url?[U(r.det_url)]:[],back:r.back_url?U(r.back_url):null,
   descAr:r.desc_ar||'',descEn:r.desc_en||'',sizes:r.sizes&&r.sizes.length?r.sizes:null,
   cols:Array.isArray(r.colors)?r.colors:[],baseHex:r.base_hex||'#cfcfcf',ci:0,baseV:{img:U(r.front_url),back:r.back_url?U(r.back_url):null}});
@@ -1236,6 +1239,7 @@ async function renderAdmin(){
     <div><label class="l">${a.nameEn}</label><input class="ad-in" id="fNameEn"></div>
     <div><label class="l">${a.nameAr}</label><input class="ad-in" id="fNameAr" dir="rtl"></div>
     <div><label class="l">${a.price}</label><input class="ad-in" id="fPrice" type="number" inputmode="numeric" min="0"></div>
+    <div><label class="l">${T2('Old price (optional, shown crossed out)','السعر القديم (اختياري، بيظهر متشطب)')}</label><input class="ad-in" id="fOld" type="number" inputmode="numeric" min="0"></div>
     <div><label class="l">${a.catEn} / ${a.catAr}</label><div style="display:flex;gap:6px"><input class="ad-in" id="fCatEn"><input class="ad-in" id="fCatAr" dir="rtl"></div></div>
     <div class="full"><label class="l">${a.sizes}</label><div class="ad-sizes" id="fSizes"></div></div>
     <div><label class="l">${a.front}</label><div class="ad-drop" id="dropF"><span>${ICONS.img.replace('<svg','<svg width="22" height="22"')}</span><span>${a.pick}</span><input type="file" accept="image/*" id="fFront"></div></div>
@@ -1273,6 +1277,7 @@ function drawList(){
     <div class="ad-th"><img src="${esc(U(r.front_url))}" alt=""></div>
     ${r.back_url?`<div class="ad-th back"><img src="${esc(U(r.back_url))}" alt=""></div>`:''}
     <div class="ad-meta"><b>${esc(lang==='ar'?r.name_ar:r.name_en)}</b><span>${esc(r.price)} ${lang==='ar'?'جنيه':'EGP'} · ${esc((r.sizes||[]).join(' '))}</span></div>
+    <div class="ad-pe"><div><label>${T2('Price now (EGP)','السعر الحالي (جنيه)')}</label><input class="ad-in" type="number" inputmode="numeric" min="0" data-pnow value="${esc(r.price)}"></div><div><label>${T2('Old price (optional, crossed out)','السعر القديم (اختياري، متشطب)')}</label><input class="ad-in" type="number" inputmode="numeric" min="0" data-pold value="${r.old_price?esc(r.old_price):''}"></div><button class="ad-btn gold" data-act="psave">${T2('Save price','احفظ السعر')}</button><span class="ad-pst" data-pstat></span></div>
     <div class="ad-acts">
       <button class="ad-btn ad-car${r.in_carousel!==false?' on':''}" data-act="car" aria-pressed="${r.in_carousel!==false}" title="${a.carTip}"><i class="ad-tg"></i>${a.carousel_s}</button>
       <button class="ad-btn ad-ico" data-act="up" title="${a.up}" ${i===0?'disabled':''}>${ICONS.up}</button>
@@ -1289,6 +1294,7 @@ function drawList(){
     const row=el.closest('.ad-row'),id=row.dataset.id,act=el.dataset.act;
     if(act==='replF'||act==='replB')el.onchange=e=>{const f=e.target.files[0];if(f)replacePhoto(id,act==='replF'?'front':'back',f,row)};
     else if(act==='cols')el.onclick=()=>{const pn=row.querySelector('[data-panel]');pn.hidden=!pn.hidden;pn.hidden?openCol.delete(id):openCol.add(id)};
+    else if(act==='psave')el.onclick=()=>savePrice(id,row);
     else if(act==='link')el.onclick=()=>copyLink(id,el);
     else el.onclick=()=>rowAction(id,act,el);
   });
@@ -1351,6 +1357,19 @@ function wireColors(L){
       admBusy=false;
     };
   });
+}
+async function savePrice(id,row){
+  const st=row.querySelector('[data-pstat]');const now=parseInt(row.querySelector('[data-pnow]').value||'0',10)||0;const od=parseInt(row.querySelector('[data-pold]').value||'0',10)||0;
+  if(now<=0){st.className='ad-pst bad';st.textContent=T2('Enter the price.','اكتب السعر.');return}
+  if(od&&od<=now){st.className='ad-pst bad';st.textContent=T2('Old price must be higher than the price (or leave it empty).','السعر القديم لازم يكون أعلى من السعر الحالي (أو سيبه فاضي).');return}
+  if(admBusy)return;admBusy=true;st.className='ad-pst';st.textContent='...';
+  try{
+    const {error}=await sb.from(CFG.table).update({price:now,old_price:od||null}).eq('id',id);
+    if(error)throw error;
+    await refreshStore();await renderAdminList();
+    const s2=document.querySelector(`.ad-row[data-id="${id}"] [data-pstat]`);if(s2){s2.className='ad-pst ok';s2.textContent=T2('Saved.','اتحفظ.')}
+  }catch(err){st.className='ad-pst bad';st.textContent=A().err+(err&&err.message||err)}
+  finally{admBusy=false}
 }
 async function rowAction(id,act,el){
   const a=A(),i=admRows.findIndex(r=>r.id===id);
@@ -1425,7 +1444,8 @@ async function addProduct(){
     const backUrl=bk?await uploadBlob(bk):null;
     say('save');
     const maxSort=admRows.reduce((m,r)=>Math.max(m,r.sort||0),0);
-    const row={name_en:nEn||nAr,name_ar:nAr||nEn,price:parseInt(document.getElementById('fPrice').value||'0',10)||0,
+    const _pr=parseInt(document.getElementById('fPrice').value||'0',10)||0,_od=parseInt(document.getElementById('fOld').value||'0',10)||0;
+    const row={name_en:nEn||nAr,name_ar:nAr||nEn,price:_pr,old_price:_od>_pr?_od:null,
       cat_en:document.getElementById('fCatEn').value.trim(),cat_ar:document.getElementById('fCatAr').value.trim(),
       sizes:sizes.filter(s=>admSizes.has(s)),front_url:frontUrl,back_url:backUrl,sort:maxSort+1,active:true,in_carousel:document.getElementById('fCar').checked};
     const {error}=await sb.from(CFG.table).insert(row);
@@ -1593,7 +1613,7 @@ function renderCart(){
       return `<div class="c-item"><img src="${esc(cImg(p,c.ci||0))}" alt="">
         <div class="ci-info"><div class="ci-name">${nm(p)}</div>
         <div class="ci-meta">${T[lang].sizel}: ${esc(c.size)}${cn?' · '+T[lang].colorl+': '+esc(cn):''}</div>
-        <div class="ci-price">${egp(c.qty*p.dp)}</div>
+        <div class="ci-price">${isSale(p)?`<s class="oldp">${egp(c.qty*p.old)}</s>`:''}${egp(c.qty*p.dp)}</div>
         <div class="qty"><button onclick="chQty(${i},-1)">−</button><span>${c.qty}</span><button onclick="chQty(${i},1)">+</button></div></div>
         <button class="ci-rm" onclick="rmItem(${i})" aria-label="remove"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>`;
     }).join('');
