@@ -747,7 +747,7 @@ stageLoop();
 
 function cardInner(p,quick){
   return `<div class="ph"><img src="${p.img}" alt="${nm(p)}" loading="lazy">${quick?`<div class="quick">${T[lang].quick}</div>`:''}</div>
-  <div class="rn">${nm(p)}</div><div class="rp">${T[lang].ask}</div>`;
+  <div class="rn">${nm(p)}</div><div class="rp">${egp(p.dp)}</div>`;
 }
 
 /* ============ rail ============ */
@@ -808,7 +808,7 @@ function openModal(p){
   th.style.display=shots.length>1?'flex':'none';
   document.getElementById('mCat').textContent=ct(p);
   document.getElementById('mName').textContent=nm(p);
-  document.getElementById('mPrice').textContent=T[lang].price;
+  document.getElementById('mPrice').textContent=egp(p.dp);
   document.getElementById('mDesc').textContent=ds(p);
   const sr=document.getElementById('mSizes');sr.innerHTML='';
   sizes.forEach((s,i)=>{const b=document.createElement('button');b.className='size'+(i===1?' on':'');b.textContent=s;
