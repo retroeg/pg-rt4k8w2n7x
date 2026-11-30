@@ -114,6 +114,7 @@ h1 .l2{background:linear-gradient(120deg,var(--gold),#f6e3bd 50%,var(--gold2));-
 @keyframes pulse{0%,100%{opacity:.3}50%{opacity:1}}
 @media(max-width:760px){.hero{min-height:max(100svh,760px)}.hero-top{padding-bottom:22px}.stage-wrap{min-height:400px;overflow:hidden}.st-item{width:min(300px,50vw)}.stage-ui{padding-top:22px}}
 .oldp{color:var(--muted);text-decoration:line-through;font-weight:400;margin-inline-end:7px}.off{background:#c0392b;color:#fff;border-radius:99px;padding:1px 8px;font-size:11px;font-weight:800;margin-inline-start:8px;display:inline-block;vertical-align:middle}.nowp{font-weight:800}.ad-pe{display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end;margin:10px 0 2px}.ad-pe label{display:block;font-size:11px;color:var(--muted);margin-bottom:3px}.ad-pe .ad-in{width:120px}.ad-pe .ad-pst{font-size:12px;color:var(--muted);align-self:center}.ad-pe .ad-pst.ok{color:#5fbf7f}.ad-pe .ad-pst.bad{color:#e57373}
+.so-tag{position:absolute;top:10px;inset-inline-start:10px;background:#111;border:1px solid var(--line);color:#fff;border-radius:99px;padding:4px 12px;font-size:12px;font-weight:800;z-index:2}.ph.so img{filter:grayscale(.85) opacity(.55)}.stk{display:inline-block;border-radius:99px;padding:1px 9px;font-size:11px;font-weight:800;margin-inline-start:8px;vertical-align:middle}.stk.out{background:#444;color:#fff}.stk.low{background:#b9770e;color:#fff}.ad-alert{border:1px solid #b03a2e;background:rgba(176,58,46,.12);border-radius:12px;padding:12px 14px;margin:0 0 14px;font-size:13.5px;line-height:1.7}.ad-alert b{color:#ff8a80}.ad-alert.low{border-color:#b9770e;background:rgba(185,119,14,.12)}.ad-alert.low b{color:#ffcc80}.ad-chip{display:inline-block;border-radius:99px;padding:1px 9px;font-size:11px;font-weight:800;margin-inline-start:6px;font-style:normal}.ad-chip.out{background:#b03a2e;color:#fff}.ad-chip.low{background:#b9770e;color:#fff}.ad-chip.ok{background:rgba(95,191,127,.18);color:#5fbf7f}
 .stage-cta{pointer-events:auto;display:inline-flex;gap:12px;margin-top:14px;flex-wrap:wrap;justify-content:center}
 .btn-gold{background:var(--gold);color:var(--ongold);font-weight:800;border-radius:99px;padding:13px 30px;font-size:15px;transition:.3s;display:inline-block}
 .btn-gold:hover{transform:translateY(-2px);box-shadow:0 16px 34px -12px rgba(221,184,127,.45)}
@@ -748,8 +749,8 @@ stage.addEventListener('pointercancel',endStage);
 stageLoop();
 
 function cardInner(p,quick){
-  return `<div class="ph"><img src="${p.img}" alt="${nm(p)}" loading="lazy">${quick?`<div class="quick">${T[lang].quick}</div>`:''}</div>
-  <div class="rn">${nm(p)}</div><div class="rp">${priceHTML(p)}</div>`;
+  return `<div class="ph${isOut(p)?' so':''}"><img src="${p.img}" alt="${nm(p)}" loading="lazy">${isOut(p)?`<div class="so-tag">${lang==='ar'?'خلصان':'Sold out'}</div>`:''}${quick?`<div class="quick">${T[lang].quick}</div>`:''}</div>
+  <div class="rn">${nm(p)}</div><div class="rp">${priceHTML(p)}${stockBadge(p)}</div>`;
 }
 
 /* ============ rail ============ */
@@ -810,7 +811,8 @@ function openModal(p){
   th.style.display=shots.length>1?'flex':'none';
   document.getElementById('mCat').textContent=ct(p);
   document.getElementById('mName').textContent=nm(p);
-  document.getElementById('mPrice').innerHTML=priceHTML(p);
+  document.getElementById('mPrice').innerHTML=priceHTML(p)+stockBadge(p);
+  {const out=isOut(p),ma=document.getElementById('mAdd'),mw=document.querySelector('.m-cta');ma.disabled=out;ma.style.opacity=out?.45:'';ma.style.pointerEvents=out?'none':'';mw.style.opacity=out?.45:'';mw.style.pointerEvents=out?'none':''}
   document.getElementById('mDesc').textContent=ds(p);
   const sr=document.getElementById('mSizes');sr.innerHTML='';
   sizes.forEach((s,i)=>{const b=document.createElement('button');b.className='size'+(i===1?' on':'');b.textContent=s;
@@ -840,6 +842,11 @@ let cartView='cart';
 const egp=n=>n.toLocaleString('en-EG')+' '+(lang==='ar'?T.ar.egp:T.en.egp);
 const isSale=p=>p.old&&p.old>p.dp;
 const priceHTML=p=>isSale(p)?`<s class="oldp">${egp(p.old)}</s><span class="nowp">${egp(p.dp)}</span><span class="off" dir="ltr">-${Math.round((1-p.dp/p.old)*100)}%</span>`:egp(p.dp);
+const LOWSTK=3;
+const isOut=p=>p.stock!=null&&p.stock<=0;
+const stkLeft=p=>p.stock==null?Infinity:p.stock;
+const inCart=id=>cart.filter(c=>c.id===id).reduce((a,c)=>a+c.qty,0);
+const stockBadge=p=>isOut(p)?`<span class="stk out">${lang==='ar'?'خلصان':'Sold out'}</span>`:(p.stock!=null&&p.stock<=LOWSTK?`<span class="stk low">${lang==='ar'?'باقي '+p.stock+' بس':'Only '+p.stock+' left'}</span>`:'');
 function cartCount(){return cart.reduce((a,c)=>a+c.qty,0)}
 function cartTotal(){return cart.reduce((a,c)=>a+c.qty*(P.find(p=>p.id===c.id)||{dp:0}).dp,0)}
 function saveCart(){localStorage.setItem('retroCart',JSON.stringify(cart));updateBadge()}
@@ -847,6 +854,7 @@ function updateBadge(){document.getElementById('cartBadge').textContent=cartCoun
 function selectedSize(){const on=document.querySelector('#mSizes .size.on');return on?on.textContent:sizes[1]}
 document.getElementById('mAdd').onclick=()=>{
   if(!curP)return;
+  if(isOut(curP)||inCart(curP.id)>=stkLeft(curP))return;
   const s=selectedSize(),ex=cart.find(c=>c.id===curP.id&&c.size===s);
   if(ex)ex.qty++;else cart.push({id:curP.id,size:s,qty:1});
   saveCart();
@@ -895,7 +903,7 @@ function renderCart(){
     drFoot.innerHTML=`<button class="dr-cta" onclick="closeCart()">${T[lang].backshop}</button>`;
   }
 }
-function chQty(i,d){cart[i].qty+=d;if(cart[i].qty<1)cart.splice(i,1);saveCart();renderCart()}
+function chQty(i,d){if(d>0){const p=P.find(x=>x.id===cart[i].id);if(p&&inCart(p.id)>=stkLeft(p))return}cart[i].qty+=d;if(cart[i].qty<1)cart.splice(i,1);saveCart();renderCart()}
 function rmItem(i){cart.splice(i,1);saveCart();renderCart()}
 function goCheckout(){if(!cart.length)return;cartView='checkout';renderCart()}
 function demoPay(){cart=[];saveCart();cartView='done';renderCart()}
@@ -1001,7 +1009,7 @@ stage.addEventListener('pointerup',e=>{
 document.getElementById('detBtn').addEventListener('click',()=>{const p=SP[Math.round(pos)];if(p)openModal(p)});
 
 /* ---- load products ---- */
-const mapRow=r=>({carousel:r.in_carousel!==false,id:r.id,ar:r.name_ar,en:r.name_en,dp:r.price,old:r.old_price||0,catAr:r.cat_ar||'',catEn:r.cat_en||'',
+const mapRow=r=>({carousel:r.in_carousel!==false,id:r.id,ar:r.name_ar,en:r.name_en,dp:r.price,old:r.old_price||0,stock:(r.stock==null?null:r.stock),catAr:r.cat_ar||'',catEn:r.cat_en||'',
   img:U(r.front_url),cut:U(r.front_url),det:r.det_url,alts:r.det_url?[U(r.det_url)]:[],back:r.back_url?U(r.back_url):null,
   descAr:r.desc_ar||'',descEn:r.desc_en||'',sizes:r.sizes&&r.sizes.length?r.sizes:null,
   cols:Array.isArray(r.colors)?r.colors:[],baseHex:r.base_hex||'#cfcfcf',ci:0,baseV:{img:U(r.front_url),back:r.back_url?U(r.back_url):null}});
@@ -1240,6 +1248,7 @@ async function renderAdmin(){
     <div><label class="l">${a.nameAr}</label><input class="ad-in" id="fNameAr" dir="rtl"></div>
     <div><label class="l">${a.price}</label><input class="ad-in" id="fPrice" type="number" inputmode="numeric" min="0"></div>
     <div><label class="l">${T2('Old price (optional, shown crossed out)','السعر القديم (اختياري، بيظهر متشطب)')}</label><input class="ad-in" id="fOld" type="number" inputmode="numeric" min="0"></div>
+    <div><label class="l">${T2('Stock (empty = unlimited)','المخزون (فاضي = مفتوح)')}</label><input class="ad-in" id="fStock" type="number" inputmode="numeric" min="0"></div>
     <div><label class="l">${a.catEn} / ${a.catAr}</label><div style="display:flex;gap:6px"><input class="ad-in" id="fCatEn"><input class="ad-in" id="fCatAr" dir="rtl"></div></div>
     <div class="full"><label class="l">${a.sizes}</label><div class="ad-sizes" id="fSizes"></div></div>
     <div><label class="l">${a.front}</label><div class="ad-drop" id="dropF"><span>${ICONS.img.replace('<svg','<svg width="22" height="22"')}</span><span>${a.pick}</span><input type="file" accept="image/*" id="fFront"></div></div>
@@ -1270,14 +1279,22 @@ async function renderAdmin(){
   wire('fFront','dropF','front');wire('fBack','dropB','back');
   document.getElementById('fGo').onclick=addProduct;
 }
+function stockAlertHTML(){
+  const nm2=r=>esc(lang==='ar'?(r.name_ar||r.name_en):(r.name_en||r.name_ar));
+  const out=admRows.filter(r=>r.stock!=null&&r.stock<=0),low=admRows.filter(r=>r.stock!=null&&r.stock>0&&r.stock<=LOWSTK);
+  let h='';
+  if(out.length)h+=`<div class="ad-alert"><b>${T2('Sold out','خلصت')}:</b> ${out.map(nm2).join('، ')}</div>`;
+  if(low.length)h+=`<div class="ad-alert low"><b>${T2('Running low','على وشك الخلاص')}:</b> ${low.map(r=>nm2(r)+' ('+r.stock+')').join('، ')}</div>`;
+  return h;
+}
 function drawList(){
   const a=A(),L=document.getElementById('adList');
   if(!admRows.length){L.innerHTML=`<div style="color:var(--muted);font-size:14px">${a.empty}</div>`;return}
-  L.innerHTML=admRows.map((r,i)=>`<div class="ad-row" data-id="${r.id}">
+  L.innerHTML=stockAlertHTML()+admRows.map((r,i)=>`<div class="ad-row" data-id="${r.id}">
     <div class="ad-th"><img src="${esc(U(r.front_url))}" alt=""></div>
     ${r.back_url?`<div class="ad-th back"><img src="${esc(U(r.back_url))}" alt=""></div>`:''}
-    <div class="ad-meta"><b>${esc(lang==='ar'?r.name_ar:r.name_en)}</b><span>${esc(r.price)} ${lang==='ar'?'جنيه':'EGP'} · ${esc((r.sizes||[]).join(' '))}</span></div>
-    <div class="ad-pe"><div><label>${T2('Price now (EGP)','السعر الحالي (جنيه)')}</label><input class="ad-in" type="number" inputmode="numeric" min="0" data-pnow value="${esc(r.price)}"></div><div><label>${T2('Old price (optional, crossed out)','السعر القديم (اختياري، متشطب)')}</label><input class="ad-in" type="number" inputmode="numeric" min="0" data-pold value="${r.old_price?esc(r.old_price):''}"></div><button class="ad-btn gold" data-act="psave">${T2('Save price','احفظ السعر')}</button><span class="ad-pst" data-pstat></span></div>
+    <div class="ad-meta"><b>${esc(lang==='ar'?r.name_ar:r.name_en)}</b><span>${esc(r.price)} ${lang==='ar'?'جنيه':'EGP'} · ${esc((r.sizes||[]).join(' '))}${r.stock==null?'':(r.stock<=0?`<i class="ad-chip out">${T2('Sold out','خلصان')}</i>`:(r.stock<=LOWSTK?`<i class="ad-chip low">${T2('Low: '+r.stock+' left','قليل: '+r.stock)}</i>`:`<i class="ad-chip ok">${T2('Stock: '+r.stock,'المخزون: '+r.stock)}</i>`))}</span></div>
+    <div class="ad-pe"><div><label>${T2('Price now (EGP)','السعر الحالي (جنيه)')}</label><input class="ad-in" type="number" inputmode="numeric" min="0" data-pnow value="${esc(r.price)}"></div><div><label>${T2('Old price (optional, crossed out)','السعر القديم (اختياري، متشطب)')}</label><input class="ad-in" type="number" inputmode="numeric" min="0" data-pold value="${r.old_price?esc(r.old_price):''}"></div><div><label>${T2('Stock (empty = unlimited)','المخزون (فاضي = مفتوح)')}</label><input class="ad-in" type="number" inputmode="numeric" min="0" data-pstock value="${r.stock==null?'':esc(r.stock)}"></div><button class="ad-btn gold" data-act="psave">${T2('Save price & stock','احفظ السعر والمخزون')}</button><span class="ad-pst" data-pstat></span></div>
     <div class="ad-acts">
       <button class="ad-btn ad-car${r.in_carousel!==false?' on':''}" data-act="car" aria-pressed="${r.in_carousel!==false}" title="${a.carTip}"><i class="ad-tg"></i>${a.carousel_s}</button>
       <button class="ad-btn ad-ico" data-act="up" title="${a.up}" ${i===0?'disabled':''}>${ICONS.up}</button>
@@ -1364,7 +1381,8 @@ async function savePrice(id,row){
   if(od&&od<=now){st.className='ad-pst bad';st.textContent=T2('Old price must be higher than the price (or leave it empty).','السعر القديم لازم يكون أعلى من السعر الحالي (أو سيبه فاضي).');return}
   if(admBusy)return;admBusy=true;st.className='ad-pst';st.textContent='...';
   try{
-    const {error}=await sb.from(CFG.table).update({price:now,old_price:od||null}).eq('id',id);
+    const sv=row.querySelector('[data-pstock]').value.trim();const stk=sv===''?null:Math.max(0,parseInt(sv,10)||0);
+    const {error}=await sb.from(CFG.table).update({price:now,old_price:od||null,stock:stk}).eq('id',id);
     if(error)throw error;
     await refreshStore();await renderAdminList();
     const s2=document.querySelector(`.ad-row[data-id="${id}"] [data-pstat]`);if(s2){s2.className='ad-pst ok';s2.textContent=T2('Saved.','اتحفظ.')}
@@ -1445,7 +1463,7 @@ async function addProduct(){
     say('save');
     const maxSort=admRows.reduce((m,r)=>Math.max(m,r.sort||0),0);
     const _pr=parseInt(document.getElementById('fPrice').value||'0',10)||0,_od=parseInt(document.getElementById('fOld').value||'0',10)||0;
-    const row={name_en:nEn||nAr,name_ar:nAr||nEn,price:_pr,old_price:_od>_pr?_od:null,
+    const row={name_en:nEn||nAr,name_ar:nAr||nEn,price:_pr,old_price:_od>_pr?_od:null,stock:(document.getElementById('fStock').value.trim()===''?null:Math.max(0,parseInt(document.getElementById('fStock').value,10)||0)),
       cat_en:document.getElementById('fCatEn').value.trim(),cat_ar:document.getElementById('fCatAr').value.trim(),
       sizes:sizes.filter(s=>admSizes.has(s)),front_url:frontUrl,back_url:backUrl,sort:maxSort+1,active:true,in_carousel:document.getElementById('fCar').checked};
     const {error}=await sb.from(CFG.table).insert(row);
@@ -1508,14 +1526,14 @@ async function loadOrders(quiet){
   if(!quiet&&!ordRows.length)box.innerHTML=`<div class="ad-sec">${A().oLoad}</div>`;
   const {data,error}=await sb.from(ORD).select('*').eq('site',CFG.site).order('created_at',{ascending:false}).limit(500);
   if(error){box.innerHTML=`<div class="ad-status bad">${esc(error.message)}</div>`;return}
-  ordRows=data||[];drawOrders();countNew();
+  ordRows=data||[];try{const rs=await sb.from(CFG.table).select('*').order('sort',{ascending:true});if(rs.data)admRows=rs.data}catch(e){}drawOrders();countNew();
 }
 function itemsText(o){return (o.items||[]).map(it=>`${lang==='ar'?(it.name_ar||it.name_en):(it.name_en||it.name_ar)} x${it.qty} (${it.size}${it.color?', '+it.color:''})`).join(' | ')}
 function drawOrders(){
   const a=A(),box=document.getElementById('tabOrders');if(!box)return;
   const rows=ordRows.filter(o=>ordFilter==='all'||o.status===ordFilter);
   const counts=s=>s==='all'?ordRows.length:ordRows.filter(o=>o.status===s).length;
-  box.innerHTML=`<div class="ad-ohead"><div class="ad-chips">${['all',...STAT].map(s=>`<button data-f="${s}" class="${ordFilter===s?'on':''}">${s==='all'?a.oAll:stLabel(s)} <b>${counts(s)}</b></button>`).join('')}</div>
+  box.innerHTML=stockAlertHTML()+`<div class="ad-ohead"><div class="ad-chips">${['all',...STAT].map(s=>`<button data-f="${s}" class="${ordFilter===s?'on':''}">${s==='all'?a.oAll:stLabel(s)} <b>${counts(s)}</b></button>`).join('')}</div>
    <div class="ad-oact"><button class="ad-btn" id="oRef">${a.oRefresh}</button><button class="ad-btn gold" id="oCsv">${a.oCsv}</button></div></div>
    <div class="ad-ohint">${a.oAuto}</div>
    <div class="ad-olist">${rows.length?rows.map(o=>{
@@ -1583,16 +1601,17 @@ Object.assign(T.en,{coTitle:'Checkout',paymethod:'Payment',cod:'Cash on delivery
  paynote:'You pay the courier when the order arrives. We confirm your order on the phone number you enter.',
  orderok:'Order received',orderthx:'Thank you! We will contact you on your phone number to confirm delivery.',sendwa:'Send it on WhatsApp too',colorl:'Color',
  errName:'Please enter your full name',errPhone:'Please enter a valid phone number',errAddr:'Please enter your delivery address',
- errSave:'We could not place the order. Your cart is safe. Try again, or send it on WhatsApp.',retry:'Try again',cartsum:'Total'});
+ errSave:'We could not place the order. Your cart is safe. Try again, or send it on WhatsApp.',errStock:'Sorry, one of the pieces just sold out or there is not enough stock. Please check your cart.',retry:'Try again',cartsum:'Total'});
 Object.assign(T.ar,{coTitle:'إتمام الطلب',paymethod:'الدفع',cod:'الدفع عند الاستلام',cardopt:'كارت (أونلاين)',placeorder:'تأكيد الطلب',placing:'بنسجّل الطلب…',
  paynote:'بتدفع للمندوب لما الطلب يوصل. هنأكد طلبك على رقم الموبايل اللي هتكتبه.',
  orderok:'الطلب اتسجل',orderthx:'شكراً ليك! هنكلمك على رقم موبايلك عشان نأكد التوصيل.',sendwa:'ابعته على واتساب كمان',colorl:'اللون',
  errName:'اكتب اسمك بالكامل',errPhone:'اكتب رقم موبايل صحيح',errAddr:'اكتب عنوان التوصيل',
- errSave:'معرفناش نسجّل الطلب. السلة متحفوظة. جرّب تاني أو ابعته على واتساب.',retry:'جرّب تاني',cartsum:'الإجمالي'});
+ errSave:'معرفناش نسجّل الطلب. السلة متحفوظة. جرّب تاني أو ابعته على واتساب.',errStock:'معلش، قطعة من طلبك خلصت أو الكمية مش كفاية. راجع السلة.',retry:'جرّب تاني',cartsum:'الإجمالي'});
 const cImg=(p,k)=>k>0&&p.cols&&p.cols[k-1]?U(p.cols[k-1].front):(p.baseV?p.baseV.img:p.img);
 const cName=(p,k)=>k>0&&p.cols&&p.cols[k-1]?(p.cols[k-1].name||T2('Color '+(k+1),'لون '+(k+1))):'';
 document.getElementById('mAdd').onclick=()=>{
   if(!curP)return;
+  if(isOut(curP)||inCart(curP.id)>=stkLeft(curP))return;
   const s=selectedSize(),k=curP.ci||0,ex=cart.find(c=>c.id===curP.id&&c.size===s&&(c.ci||0)===k);
   if(ex)ex.qty++;else cart.push({id:curP.id,size:s,qty:1,ci:k});
   saveCart();
@@ -1661,6 +1680,7 @@ async function placeOrder(){
   if(f.name.trim().length<2)return fail(T[lang].errName);
   if(!/^\+?[\d\s-]{8,20}$/.test(f.phone.trim())||f.phone.replace(/\D/g,'').length<8)return fail(T[lang].errPhone);
   if(f.addr.trim().length<5)return fail(T[lang].errAddr);
+  if(L.some(({p})=>isOut(p)||inCart(p.id)>stkLeft(p)))return fail(T[lang].errStock);
   const items=L.map(({c,p})=>({id:p.id,name_en:p.en,name_ar:p.ar,size:c.size,color:cName(p,c.ci||0),qty:c.qty,price:p.dp}));
   const total=items.reduce((a,i)=>a+i.qty*i.price,0);
   const cardOk=SET.card_enabled&&/^https:\/\//.test(SET.card_endpoint||'');
@@ -1678,7 +1698,7 @@ async function placeOrder(){
   }
   if(error&&error.code==='23505'&&!/order_no|site_no/.test(error.message||''))error=null;
   placing=false;
-  if(error){console.warn('order failed',error);window.__lastOrderErr=error;return fail(T[lang].errSave)}
+  if(error){console.warn('order failed',error);window.__lastOrderErr=error;if(/out_of_stock/.test(error.message||'')){await refreshStore();return fail(T[lang].errStock)}return fail(T[lang].errSave)}
   lastOrder=row;window.__lastOrder=row;
   if(row.payment_method==='card'){
     try{const r=await fetch(SET.card_endpoint,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({order_id:row.id,order_no:row.order_no,amount_egp:row.total,customer:{name:row.customer_name,phone:row.phone}})});
